@@ -1,0 +1,20 @@
+# Development Dockerfile - npm run dev ile çalışır
+
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Package files kopyala
+COPY package*.json ./
+
+# Bağımlılıkları yükle
+RUN npm install
+
+# Tüm dosyaları kopyala
+COPY . .
+
+# Port 5173'ü aç (Vite default)
+EXPOSE 5173
+
+# Development server'ı başlat
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
