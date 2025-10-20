@@ -288,6 +288,33 @@ body {
     box-shadow: 0 12px 30px -16px rgba(79, 70, 229, 0.7);
 }
 
+/* Attachments */
+.chat-attachments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+.chat-attachment {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(99, 102, 241, 0.12);
+    color: #4338ca;
+    border: 1px dashed rgba(79, 70, 229, 0.3);
+    padding: 0.25rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+}
+.chat-attachment .name {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.chat-attachment .meta {
+    opacity: 0.8;
+}
+
 .chat-status {
     display: inline-flex;
     align-items: center;

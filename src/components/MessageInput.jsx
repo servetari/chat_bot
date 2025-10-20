@@ -1,33 +1,59 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 
+function formatBytes(bytes) {
+  if (!bytes && bytes !== 0) return '';
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(1024));
+  return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${sizes[i]}`;
+}
+
 function MessageInput({ onSubmit, disabled = false }) {
   const [value, setValue] = useState('');
+  const [file, setFile] = useState(null);
 
   const handleSubmit = (event) => {
     event.preventDefault();
     const trimmed = value.trim();
-    if (!trimmed) return;
-    onSubmit(trimmed);
+    if (!trimmed && !file) return;
+    onSubmit(file ? { content: trimmed, file } : trimmed);
     setValue('');
+    setFile(null);
+    event.currentTarget.reset?.();
   };
 
   return (
     <form className="message-form" onSubmit={handleSubmit}>
-      <label htmlFor="chat-input" className="sr-only">
-        Mesajınızı yazın
-      </label>
+      <label htmlFor="chat-input" className="sr-only">Mesajınızı yazın</label>
       <input
         id="chat-input"
         name="message"
         type="text"
         autoComplete="off"
-        placeholder="Mesajınızı yazın ve Enter'a basın"
+        placeholder="Mesajınızı yazın veya dosya ekleyin"
         value={value}
         onChange={(event) => setValue(event.target.value)}
         disabled={disabled}
       />
-      <button type="submit" disabled={disabled || !value.trim()}>
+
+      <input
+        id="file-input"
+        name="data"
+        type="file"
+        accept=".pdf,.txt,application/pdf,text/plain"
+        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+        disabled={disabled}
+        style={{ maxWidth: 220 }}
+        aria-label="Dosya ekle (PDF veya TXT)"
+      />
+
+      {file ? (
+        <span aria-live="polite" style={{ alignSelf: 'center', fontSize: '0.85rem' }}>
+          {file.name} ({formatBytes(file.size)})
+        </span>
+      ) : null}
+
+      <button type="submit" disabled={disabled || (!value.trim() && !file)}>
         Gönder
       </button>
     </form>
@@ -40,3 +66,4 @@ MessageInput.propTypes = {
 };
 
 export default MessageInput;
+

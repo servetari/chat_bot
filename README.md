@@ -1,60 +1,110 @@
-# n8n Chatbot Demo Arayüzü
+# n8n Chatbot UI - Kurulum Rehberi
 
-Bu proje, n8n üzerinde oluşturduğunuz sohbet akışını modern bir React arayüzüyle web sitesine gömebilmeniz için hazırlanmış örnek bir front-end uygulamasıdır. Arayüz tek bir sohbet ekranından oluşur ve n8n webhook'unuza REST isteği göndererek yanıtları ziyaretçiye gösterir.
+Bu proje, n8n workflow engine ile entegre çalışan modern bir React chatbot arayüzüdür. Kullanıcılar mesaj gönderebilir, dosya yükleyebilir ve AI destekli yanıtlar alabilir.
 
-## Başlarken
+## Gereksinimler
 
-### Gereksinimler
+Projeyi çalıştırmak için aşağıdaki araçların sisteminizde kurulu olması gerekir:
 
-- Node.js 18 veya üstü
-- npm 9 veya üstü
-- Halihazırda çalışan bir n8n instance'ı ve webhook URL'si
+- Docker (v20.10 veya üstü)
+- Docker Compose (v2.0 veya üstü)
+- Git
 
-### Kurulum
+## Hızlı Kurulum
 
-1. Bağımlılıkları yükleyin:
-
-   ```bash
-   npm install
-   ```
-
-2. `.env.example` dosyasını kopyalayın ve gerçek webhook adresinizi ekleyin:
-
-   ```bash
-   cp .env.example .env
-   ```
-
-   `.env` içerisine n8n webhook adresinizi yazın:
-
-   ```ini
-   VITE_N8N_CHAT_WEBHOOK_URL=https://sunucu-adresiniz/webhook/chatbot
-   ```
-
-3. Geliştirme sunucusunu başlatın:
-
-   ```bash
-   npm run dev
-   ```
-
-   Tarayıcı otomatik olarak `http://localhost:5173` adresine açılır. Sohbet kutusunu kullanarak webhook'unuzu test edebilirsiniz.
-
-### Üretime Alma
-
-Vite ile üretim için build almak:
+### 1. Projeyi Klonlayın
 
 ```bash
-npm run build
+git clone https://github.com/metamfetemin/workinlot-chat.git
+cd workinlot-chat
 ```
 
-Komut `dist/` klasöründe statik dosyalar oluşturur. Bu dosyaları dilediğiniz statik barındırma servisine (Vercel, Netlify, AWS S3 vb.) yükleyebilirsiniz.
+### 2. Docker Container'larını Başlatın
 
-## n8n Webhook'unu Bağlamak
+```bash
+docker-compose up -d --build
+```
 
-Sohbet bileşeni, her mesaj gönderildiğinde `VITE_N8N_CHAT_WEBHOOK_URL` ortam değişkeniyle tanımladığınız n8n webhook adresine `POST` isteği gönderir. Gönderilen gövde yapısı aşağıdaki gibidir:
+Bu komut otomatik olarak:
+- n8n backend servisini başlatır (Port 5678)
+- React UI'yi başlatır (Port 5173)
+- Workflow'u otomatik import eder
+- İki servisi aynı network'te birbirine bağlar
+
+### 3. n8n'i Yapılandırın
+
+#### 3.1. n8n Arayüzüne Giriş
+
+Tarayıcınızda http://localhost:5678 adresine gidin.
+
+İlk kez açıyorsanız:
+- Kullanıcı adı ve şifre belirleyin
+- E-posta adresinizi girin
+- Kurulum tamamlandıktan sonra giriş yapın
+
+#### 3.2. Groq API Key Ekleyin
+
+1. Sol menüden **Credentials** sekmesine gidin
+2. **Add Credential** butonuna tıklayın
+3. "Groq" araması yapın ve **Groq API** credential'ını seçin
+4. API Key alanına Groq API key'inizi girin (Groq API key almak için: https://console.groq.com/keys)
+5. Credential'a bir isim verin (örn: "Groq account")
+6. **Save** butonuna tıklayın
+
+#### 3.3. Workflow'u Kontrol Edin
+
+1. Sol menüden **Workflows** sekmesine gidin
+2. "My workflow" adlı workflow otomatik import edilmiş olmalı
+3. Workflow'a tıklayın ve açın
+4. Sağ üstteki toggle'ı kontrol edin - **Active** konumda olmalı
+5. Eğer aktif değilse, toggle'a tıklayarak aktif hale getirin
+
+### 4. Uygulamayı Test Edin
+
+Tarayıcınızda http://localhost:5173 adresine gidin.
+
+Chatbot arayüzü açılacaktır. Artık:
+- Mesaj gönderebilirsiniz
+- TXT veya PDF dosya yükleyebilirsiniz
+- AI destekli yanıtlar alabilirsiniz
+
+## Proje Yapısı
+
+```
+.
+├── src/                      # React kaynak kodları
+│   ├── components/           # UI bileşenleri
+│   ├── hooks/                # Custom React hooks
+│   ├── services/             # API servisleri
+│   └── styles.css            # Stil dosyası
+├── my-new-workflow.json      # n8n workflow tanımı
+├── docker-compose.yml        # Docker servis yapılandırması
+├── Dockerfile.dev            # Development container tanımı
+├── Dockerfile                # Production container tanımı (nginx)
+└── .env.example              # Örnek environment değişkenleri
+```
+
+## Servis Portları
+
+| Servis | Port | URL | Açıklama |
+|--------|------|-----|----------|
+| n8n | 5678 | http://localhost:5678 | n8n workflow editörü |
+| UI (Dev) | 5173 | http://localhost:5173 | React development server |
+
+## Workflow API
+
+### Webhook Endpoint
+
+```
+POST http://localhost:5678/webhook/097c1278-9617-4b00-88b8-94dda5e9c3af
+```
+
+### Request Format
 
 ```json
 {
-  "message": "Kullanıcının son mesajı",
+  "sessionId": "unique-session-id",
+  "message": "Kullanıcı mesajı",
   "history": [
     { "role": "assistant", "content": "Merhaba!" },
     { "role": "user", "content": "Selam" }
@@ -62,70 +112,105 @@ Sohbet bileşeni, her mesaj gönderildiğinde `VITE_N8N_CHAT_WEBHOOK_URL` ortam 
 }
 ```
 
-Webhook'unuzun bu yapıyı kabul edip aşağıdaki gibi bir JSON yanıt vermesi gerekir:
+### Response Format
 
 ```json
 {
-  "reply": "n8n tarafından üretilen yanıt"
+  "reply": "AI yanıtı"
 }
 ```
 
-> İpucu: n8n içerisinde bir **Webhook Trigger** düğümü kullanabilir ve ardından sohbet motorunuz veya OpenAI düğümlerinizle devam ederek `reply` alanını doldurabilirsiniz.
+### Dosya Yükleme
 
-### CORS Ayarları
+UI, dosya yükleme destekler. Desteklenen formatlar:
+- PDF
+- TXT
 
-Uygulamanın tarayıcıdan webhook'a erişebilmesi için n8n instance'ınızda CORS'un etkin olduğundan emin olun. n8n sürüm 0.224.0 ve sonrası için `N8N_DEFAULT_CORS_ALLOWED_ORIGINS` ortam değişkenini React uygulamanızın barınacağı domain'i içerecek şekilde ayarlayabilirsiniz. Lokal geliştirme için örnek ayar:
+Dosya içeriği otomatik olarak extract edilir ve AI'ya "Dosya İçeriği:" prefix'i ile gönderilir.
+
+## Kullanışlı Komutlar
+
+### Container Yönetimi
 
 ```bash
-N8N_DEFAULT_CORS_ALLOWED_ORIGINS="http://localhost:5173"
+# Container'ları başlat
+docker-compose up -d
+
+# Container'ları durdur
+docker-compose down
+
+# Log'ları görüntüle
+docker-compose logs -f
+
+# Sadece UI log'ları
+docker-compose logs -f chatbot-ui
+
+# Sadece n8n log'ları
+docker-compose logs -f n8n
+
+# Container'ları yeniden başlat
+docker-compose restart
+
+# Değişiklikleri rebuild et
+docker-compose up -d --build
 ```
 
-## Dosya Yapısı
+## Sorun Giderme
 
+### Container'lar Başlamıyor
+
+```bash
+# Tüm container'ları temizle
+docker-compose down -v
+
+# Portları kontrol et
+lsof -ti:5678 | xargs kill -9
+lsof -ti:5173 | xargs kill -9
+
+# Tekrar başlat
+docker-compose up -d --build
 ```
-.
-├── .env.example        # Webhook adresi için örnek çevre değişkeni
-├── index.html          # Vite giriş noktası
-├── package.json        # Proje bağımlılıkları ve komutları
-├── src/
-│   ├── App.jsx         # Ana uygulama
-│   ├── components/     # ChatWindow, ChatBubble, MessageInput bileşenleri
-│   ├── hooks/          # useChat özel hook'u
-│   ├── services/       # n8n webhook'una istek atan yardımcı fonksiyon
-│   └── styles.css      # Arayüz stilleri
-└── vite.config.js      # Vite yapılandırması
+
+### n8n Workflow Aktif Değil
+
+1. http://localhost:5678 adresine gidin
+2. Workflows sekmesinden "My workflow" açın
+3. Sağ üstteki toggle'ı Active konuma getirin
+
+### UI'dan n8n'e Bağlanamıyor
+
+1. n8n container'ının çalıştığından emin olun:
+   ```bash
+   docker ps | grep n8n
+   ```
+
+2. Webhook URL'ini kontrol edin:
+   - Tarayıcıdan erişim için: `http://localhost:5678/webhook/...`
+
+3. CORS ayarlarını kontrol edin (docker-compose.yml içinde `N8N_DEFAULT_CORS_ALLOWED_ORIGINS` ayarlanmış olmalı)
+
+### Dosya Yükleme Çalışmıyor
+
+1. n8n workflow'unda "Extract from File" node'larının doğru yapılandırıldığından emin olun
+2. "Edit Fields1" node'unda `$json.data` field'ının kullanıldığını kontrol edin
+3. n8n log'larını kontrol edin:
+   ```bash
+   docker logs n8n --tail 50
+   ```
+
+## Data Persistence
+
+n8n verisi (workflow'lar, credentials, ayarlar) Docker volume'ünde saklanır.
+
+Volume silinmediği sürece veriler korunur:
+
+```bash
+# Veriyi silmeden container'ları durdur
+docker-compose down
+
+# Veriyi de sil (dikkatli kullanın!)
+docker-compose down -v
 ```
-
-## Özelleştirme Önerileri
-
-- `src/styles.css` dosyasındaki renkler ve tipografiyle oynamak tasarımı markanıza uyarlamanızı sağlar.
-- `useChat` hook'u içerisindeki başlangıç mesajını değiştirerek ziyaretçilere özel karşılamalar sunabilirsiniz.
-- Eğer n8n akışınız farklı bir yanıt yapısı döndürüyorsa `src/services/chatService.js` dosyasını ihtiyaçlarınıza göre düzenleyin.
-
-## Değişiklikleri Git'e Göndermek
-
-Projenin kendi ortamınızda çalıştığından emin olduktan sonra dosyaları bir uzak depoya göndermek için aşağıdaki adımları izleyebilirsiniz:
-
-1. Eğer henüz eklemediyseniz uzak depo adresini tanımlayın:
-
-   ```bash
-   git remote add origin https://github.com/<kullanici-adi>/<depo-adi>.git
-   ```
-
-2. Tüm değişiklikleri commit'leyin:
-
-   ```bash
-   git add .
-   git commit -m "n8n chatbot arayüzü ekle"
-   ```
-
-3. Commit'i uzak depoya gönderin:
-
-   ```bash
-   git push -u origin work
-   ```
-
-Farklı bir dal adı kullanıyorsanız `work` yerine kendi dal adınızı yazmayı unutmayın.
 
 ## Lisans
 
