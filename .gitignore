@@ -1,0 +1,17 @@
+# Local env
+.env
+
+# Build output
+dist/
+
+# Dependencies
+node_modules/
+
+# Temp files
+*.log
+*.tmp
+
+# Local temp artifacts
+test-upload.txt
+tmp_*
+
