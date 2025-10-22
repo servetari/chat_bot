@@ -1,19 +1,19 @@
-const WEBHOOK_URL = import.meta.env.VITE_N8N_CHAT_WEBHOOK_URL;
+const WEBHOOK_URL = import.meta.env.VITE_CHAT_WEBHOOK_URL;
 
 // payload: { sessionId, message, history }
 // options: { file?: File }
 async function sendPrompt(payload, options = {}) {
   if (!WEBHOOK_URL) {
-    throw new Error('VITE_N8N_CHAT_WEBHOOK_URL tanımlı değil. Lütfen .env dosyanızı kontrol edin.');
+    throw new Error('VITE_CHAT_WEBHOOK_URL tanımlı değil. Lütfen .env dosyanızı kontrol edin.');
   }
 
   const { file } = options;
 
   let response;
   if (typeof File !== 'undefined' && file instanceof File) {
-    // Multipart form-data for n8n Webhook with binary under $binary.data
+    // Multipart form-data for webhook endpoint expecting binary under `data`
     const form = new FormData();
-    // Binary field MUST be named "data" to match $binary.data in your Switch node
+    // Binary field MUST be named "data" to match $binary.data in your backend
     form.append('data', file, file.name);
     // Include structured fields alongside
     form.append('sessionId', payload.sessionId ?? '');
@@ -35,11 +35,10 @@ async function sendPrompt(payload, options = {}) {
 
   if (!response.ok) {
     const message = await response.text();
-    throw new Error(message || 'n8n servisinden geçersiz yanıt alındı.');
+    throw new Error(message || 'Webhook servisinden geçersiz yanıt alındı.');
   }
 
   return response.json();
 }
 
 export { sendPrompt };
-

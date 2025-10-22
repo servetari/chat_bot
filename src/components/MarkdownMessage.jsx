@@ -64,6 +64,38 @@ function parseMarkdown(content) {
     let blockquoteLines = [];
     let codeBlock = null;
 
+    const splitTableRow = (line) => {
+        const normalized = line.trim().replace(/^\|/, '').replace(/\|$/, '');
+        return normalized.split('|').map((cell) => cell.trim());
+    };
+
+    const isTableSeparator = (line) => {
+        const cells = splitTableRow(line);
+        if (!cells.length) {
+            return false;
+        }
+        return cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+    };
+
+    const parseAlignmentRow = (line) => {
+        const cells = splitTableRow(line);
+        return cells.map((cell) => {
+            const trimmed = cell.trim();
+            const startsWithColon = trimmed.startsWith(':');
+            const endsWithColon = trimmed.endsWith(':');
+
+            if (startsWithColon && endsWithColon) {
+                return 'center';
+            }
+
+            if (endsWithColon) {
+                return 'right';
+            }
+
+            return 'left';
+        });
+    };
+
     const flushParagraph = () => {
         if (paragraphLines.length) {
             blocks.push({ type: 'paragraph', text: paragraphLines.join(' ') });
@@ -92,17 +124,18 @@ function parseMarkdown(content) {
         }
     };
 
-    lines.forEach((line) => {
+    for (let i = 0; i < lines.length; i += 1) {
+        const line = lines[i];
         const trimmed = line.trim();
 
         if (codeBlock) {
             if (trimmed.startsWith('```')) {
                 flushCodeBlock();
-                return;
+                continue;
             }
 
             codeBlock.lines.push(line);
-            return;
+            continue;
         }
 
         if (trimmed.startsWith('```')) {
@@ -110,14 +143,14 @@ function parseMarkdown(content) {
             flushList();
             flushBlockquote();
             codeBlock = { lines: [] };
-            return;
+            continue;
         }
 
         if (!trimmed) {
             flushParagraph();
             flushList();
             flushBlockquote();
-            return;
+            continue;
         }
 
         // Check for headings (# ## ### etc.)
@@ -129,14 +162,14 @@ function parseMarkdown(content) {
             const level = headingMatch[1].length;
             const text = headingMatch[2];
             blocks.push({ type: 'heading', level, text });
-            return;
+            continue;
         }
 
         if (/^>\s?/.test(trimmed)) {
             flushParagraph();
             flushList();
             blockquoteLines.push(trimmed.replace(/^>\s?/, ''));
-            return;
+            continue;
         }
 
         if (/^[-*]\s+/.test(trimmed)) {
@@ -147,7 +180,7 @@ function parseMarkdown(content) {
                 listBuffer = { type: 'ul', items: [] };
             }
             listBuffer.items.push(trimmed.replace(/^[-*]\s+/, ''));
-            return;
+            continue;
         }
 
         if (/^\d+\.\s+/.test(trimmed)) {
@@ -158,13 +191,47 @@ function parseMarkdown(content) {
                 listBuffer = { type: 'ol', items: [] };
             }
             listBuffer.items.push(trimmed.replace(/^\d+\.\s+/, ''));
-            return;
+            continue;
+        }
+
+        const nextLine = lines[i + 1] ? lines[i + 1].trim() : '';
+        if (
+            trimmed.includes('|') &&
+            nextLine &&
+            nextLine.includes('|') &&
+            isTableSeparator(nextLine)
+        ) {
+            flushParagraph();
+            flushList();
+            flushBlockquote();
+
+            const header = splitTableRow(trimmed);
+            const align = parseAlignmentRow(nextLine);
+            const rows = [];
+
+            i += 1; // Skip separator line
+
+            while (i + 1 < lines.length) {
+                const potentialLine = lines[i + 1];
+                const potentialTrimmed = potentialLine.trim();
+                if (!potentialTrimmed) {
+                    break;
+                }
+                if (!potentialTrimmed.includes('|')) {
+                    break;
+                }
+                rows.push(splitTableRow(potentialLine));
+                i += 1;
+            }
+
+            blocks.push({ type: 'table', header, align, rows });
+            continue;
         }
 
         flushList();
         flushBlockquote();
         paragraphLines.push(trimmed);
-    });
+    }
 
     flushParagraph();
     flushList();
@@ -221,6 +288,40 @@ function MarkdownMessage({ content, className = undefined }) {
                                 </li>
                             ))}
                         </ListTag>
+                    );
+                }
+
+                if (block.type === 'table') {
+                    const getAlignment = (cellIndex) => block.align?.[cellIndex] ?? 'left';
+                    return (
+                        <table key={key}>
+                            <thead>
+                                <tr>
+                                    {block.header.map((cell, cellIndex) => (
+                                        <th
+                                            key={`${key}-header-${cellIndex}`}
+                                            style={{ textAlign: getAlignment(cellIndex) }}
+                                        >
+                                            {renderInline(cell, `${key}-header-${cellIndex}`)}
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {block.rows.map((row, rowIndex) => (
+                                    <tr key={`${key}-row-${rowIndex}`}>
+                                        {row.map((cell, cellIndex) => (
+                                            <td
+                                                key={`${key}-cell-${rowIndex}-${cellIndex}`}
+                                                style={{ textAlign: getAlignment(cellIndex) }}
+                                            >
+                                                {renderInline(cell, `${key}-cell-${rowIndex}-${cellIndex}`)}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
                     );
                 }
 
