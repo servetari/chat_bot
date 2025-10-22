@@ -22,6 +22,12 @@ function MessageInput({ onSubmit, disabled = false }) {
     event.currentTarget.reset?.();
   };
 
+  const handleRemoveFile = () => {
+    setFile(null);
+    const fileInput = document.getElementById('file-input');
+    if (fileInput) fileInput.value = '';
+  };
+
   return (
     <form className="message-form" onSubmit={handleSubmit}>
       <label htmlFor="chat-input" className="sr-only">Mesajınızı yazın</label>
@@ -43,14 +49,27 @@ function MessageInput({ onSubmit, disabled = false }) {
         accept=".pdf,.txt,application/pdf,text/plain"
         onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         disabled={disabled}
-        style={{ maxWidth: 220 }}
         aria-label="Dosya ekle (PDF veya TXT)"
+        style={{ display: 'none' }}
       />
+      <label htmlFor="file-input" className="file-select-button">
+        Dosya Seç
+      </label>
 
       {file ? (
-        <span aria-live="polite" style={{ alignSelf: 'center', fontSize: '0.85rem' }}>
-          {file.name} ({formatBytes(file.size)})
-        </span>
+        <>
+          <span aria-live="polite" className="file-preview">
+            {file.name} ({formatBytes(file.size)})
+          </span>
+          <button
+            type="button"
+            className="remove-file"
+            onClick={handleRemoveFile}
+            disabled={disabled}
+          >
+            Kaldır
+          </button>
+        </>
       ) : null}
 
       <button type="submit" disabled={disabled || (!value.trim() && !file)}>

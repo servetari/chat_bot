@@ -6,7 +6,7 @@ function ChatBubble({ message }) {
   return (
     <div className={`chat-bubble ${isUser ? 'user' : 'bot'}`}>
       <span className="chat-author" aria-hidden>
-        {isUser ? '👤' : '🤖'}
+        {isUser ? 'You' : 'AI'}
       </span>
       <MarkdownMessage className="chat-content" content={message.content} />
       {Array.isArray(message.attachments) && message.attachments.length > 0 ? (

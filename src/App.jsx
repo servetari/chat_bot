@@ -1,10 +1,12 @@
 import ChatWindow from './components/ChatWindow.jsx';
+import chatIcon from './assets/images/chat-icon.png';
 
 function App() {
   return (
     <div className="app-shell">
       <header className="app-header">
         <div className="logo" aria-hidden>
+          <img src={chatIcon} alt="" className="logo-icon" />
           <span className="logo-text">Workinlot Chatbot Demo</span>
         </div>
         <p className="header-subtitle">
